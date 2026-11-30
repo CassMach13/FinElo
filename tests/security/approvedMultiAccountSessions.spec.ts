@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { APPROVED_MULTI_ACCOUNT_SESSIONS, beforeApprovedMultiAccountSessions } from './approvedMultiAccountSessions';
 import { APPROVED_SESSION_ISOLATION } from './approvedSessionIsolation';
-import { sha256Lf } from '../transactions/approvedManualSave';
+import { readBeforeMobileViewport, sha256Lf } from '../transactions/approvedManualSave';
 import SEALED_BASE_JSON from './multi-account-sessions-sealed-base.json';
 
 const SEALED_BASE = SEALED_BASE_JSON as { base: string; files: Record<string, string> };
@@ -72,7 +72,7 @@ describe('exceção exata: alternância de contas — Etapa 2 (múltiplas sessõ
     const mismatched: string[] = [];
     const touchedByException: string[] = [];
     for (const path of sealedPaths()) {
-      const current = readFileSync(path, 'utf8');
+      const current = readBeforeMobileViewport(path);
       const before = beforeApprovedMultiAccountSessions(path, current);
       if (before !== current) touchedByException.push(path);
       if (sha256Lf(before) !== SEALED_BASE.files[path]) mismatched.push(path);

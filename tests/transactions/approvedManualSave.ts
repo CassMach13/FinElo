@@ -48,7 +48,23 @@ export function beforeApprovedManualSave(path: string, source: string): string {
   return reverseSessionPatch(source, patch(), path);
 }
 
+/** Reverte somente as duas inserções do hotfix mobile aprovado, verificando as duas pontas. */
+export function beforeApprovedMobileViewport(path: string, source: string): string {
+  if (path !== 'src/layouts/AuthenticatedShell.tsx' ||
+      sha256Lf(source) !== 'fe908bb5c57d7a3458dd43df8943ecf9a811edc53ee2f9c2219b5582d4eba4e1') return source;
+  const before = source
+    .replace(' portrait:max-lg:supports-[height:100dvh]:h-dvh', '')
+    .replace(' portrait:max-lg:shrink-0 portrait:max-lg:pb-[env(safe-area-inset-bottom)]', '');
+  if (sha256Lf(before) !== '17eac008d0942e7e8a4b507fd4a5fdb1c15c4eaef779fb43da0e8fe5c7c4b9b3') {
+    throw new Error('A reversão do hotfix mobile divergiu do shell selado.');
+  }
+  return before;
+}
+
+export const readBeforeMobileViewport = (path: string) =>
+  beforeApprovedMobileViewport(path, readFileSync(path, 'utf8'));
+
 /** Leitura de fonte para os testes de selo: conteúdo anterior à correção quando (e só quando) é o aprovado. */
 export const readSealed = (path: string) =>
   // Exceções revisadas em cadeia, da mais nova para a mais antiga: cada uma só reverte o seu conteúdo aprovado exato.
-  beforeApprovedManualSave(path, beforeApprovedSessionIsolation(path, beforeApprovedMultiAccountSessions(path, readFileSync(path, 'utf8'))));
+  beforeApprovedManualSave(path, beforeApprovedSessionIsolation(path, beforeApprovedMultiAccountSessions(path, readBeforeMobileViewport(path))));
